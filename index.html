@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#8fd0e8">
+<title>Correo aéreo para ti</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/grandstander@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/grandstander@5/800.css">
+<script>
+/* ====== EDITA SOLO ESTO ====== */
+const CONFIG = {
+  ella: 'mi amor',
+  firma: 'Tu enamorado',
+  whatsapp: '593990774246',
+  notas: [
+    'Me escapé de la oficina para verte. Bueno, yo no pude: mandé a este avioncito cargado de besos.',
+    'Aquí todos creen que estoy concentrado. Y sí, lo estoy: concentradísimo pensando en ti.',
+    'Si extrañarte fuera un cargo, ya me habrían ascendido a gerente general.',
+    'Pausa para un traguito de agua. Yo te espero, como te esperaría siempre: feliz de que seas tú.',
+    'Hasta despeinada y en pijama eres la mujer más linda que conozco. Y no, no es por quedar bien. Bueno, un poquito.',
+    'De todos los lugares del mundo, mi favorito es a tu lado. Este avioncito ya sabe el camino de memoria.'
+  ],
+  carta: [
+    'Mi cuerpo está en la oficina, pero mi corazón se quedó contigo, acurrucado en tu cobija.',
+    'Quisiera estar abrazándote ahora mismo, darte besitos en la frente y consentirte hasta sacarte una sonrisa. Mientras llega ese abrazo, te hice este cielo para volar hasta ti.',
+    'Me importas muchísimo. Cuidarte, valorarte, quererte y amarte, más que un placer, es un privilegio.',
+    'Te extraño, y ya estoy contando las horas para verte.'
+  ],
+  vales: ['Un helado con queso, juntitos', 'Una peli abrazados, y tú eliges cuál', 'Mimos sin límite de tiempo']
+};
+/* ============================= */
+</script>
+<style>
+:root{--papel:#fffaf0;--tinta:#2b2d52;--rojo:#d9434e;--azul:#3d6db5}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#8fd0e8;color:var(--tinta);
+  font:500 1.125rem/1.5 Grandstander,"Trebuchet MS",sans-serif;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#hud>*{background:var(--papel);border:0;border-radius:99px;padding:4px 14px;min-height:44px;white-space:nowrap;font-size:1rem;display:flex;align-items:center;font-family:inherit;color:inherit}
+#son{pointer-events:auto;cursor:pointer}
+#capa{position:fixed;inset:0;display:grid;place-items:center;padding:70px 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+#capa[hidden],#hud[hidden]{display:none}
+/* borde de sobre de correo aéreo */
+.sobre{width:min(100%,400px);padding:9px;border-radius:14px;box-shadow:0 14px 40px #1b235040;
+  background:repeating-linear-gradient(-45deg,var(--rojo) 0 14px,var(--papel) 14px 28px,var(--azul) 28px 42px,var(--papel) 42px 56px);
+  animation:entra .4s cubic-bezier(.2,1.2,.4,1)}
+.sobre:focus{outline:none}
+.hoja{background:var(--papel);border-radius:7px;padding:26px 22px 22px;display:grid;gap:14px}
+h1{font-size:2rem;line-height:1.1;font-weight:800;text-wrap:balance}
+.nota{font-size:1.375rem;line-height:1.35;text-wrap:balance}
+.firma{font-weight:800;color:var(--rojo)}
+.btn{display:block;width:100%;min-height:52px;padding:12px 18px;border:0;border-radius:12px;background:var(--rojo);color:#fff;
+  font:800 1.125rem/1.3 Grandstander,"Trebuchet MS",sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+.btn:active{transform:translateY(2px)}
+.vale{background:#fff;color:var(--tinta);border:2px dashed var(--azul);text-align:left}
+textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid var(--azul);border-radius:12px;padding:10px 14px;resize:none}
+textarea::placeholder{color:#6a6c88}
+label{margin-bottom:-8px}
+.plano{background:none;color:var(--azul)}
+:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+@keyframes entra{from{opacity:0;transform:translateY(24px) rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){.sobre{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Un avioncito de papel volando hacia tu casa"></canvas>
+<div id="hud" hidden><span id="cuenta"></span><button id="son" aria-pressed="true">Sonido: sí</button></div>
+<main id="capa"></main>
+<script>
+const $=s=>document.querySelector(s), cv=$('#c'), g=cv.getContext('2d'), capa=$('#capa');
+const N=CONFIG.notas.length, calma=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W,H,estado='inicio',t=0,mundo=0,besos=0,leidas=0,cielo=0,sigSobre=0,sigFila=0,casaX=0,llega=0;
+let av={x:0,y:0,a:0},meta=0,cosas=[],chispas=[],estela=[],teclas={};
+let audio,sonido=true;
+
+function medir(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  av.x=Math.min(W*.27,260);if(!av.y)av.y=meta=H*.3;
+}
+addEventListener('resize',medir);medir();
+
+/* ---------- pantallas ---------- */
+function hoja(...hijos){
+  const s=document.createElement('section'),h=document.createElement('div');
+  s.className='sobre';h.className='hoja';h.append(...hijos);s.append(h);
+  capa.replaceChildren(s);capa.hidden=false;capa.scrollTop=0;
+  s.tabIndex=-1;s.focus({preventScroll:true});
+}
+function el(tag,txt,cls,fn){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+
+function inicio(){
+  estado='inicio';$('#hud').hidden=true;
+  hoja(el('h1','Correo aéreo para '+CONFIG.ella),
+    el('p','Salió un avioncito de mi oficina y va hacia tu ventana. Guíalo con el dedo y recoge los sobres del camino.'),
+    el('p','No se puede perder. Juega acostadita.'),
+    el('button','Despegar','btn',empezar));
+}
+function empezar(){
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
+  besos=leidas=mundo=cielo=llega=0;cosas=[];estela=[];chispas=[];
+  sigSobre=620;sigFila=120;meta=H*.4;av.y=H*.4;$('#hud').hidden=false;marcar();volar();
+}
+function volar(){capa.hidden=true;estado='vuelo';document.activeElement?.blur()}
+function marcar(){$('#cuenta').textContent=`Besos: ${besos}  ·  Sobres: ${leidas}/${N}`}
+function abrirNota(){
+  estado='nota';
+  hoja(el('p',CONFIG.notas[leidas-1],'nota'),
+    el('button',leidas<N?'Seguir volando':'Ir a tu ventana','btn',()=>{
+      volar();sigSobre=mundo+620;
+      if(leidas>=N){estado='llegada';casaX=W+160;cosas=[]}
+    }));
+}
+function carta(){
+  estado='fin';$('#hud').hidden=true;
+  hoja(el('h1','Hola, '+CONFIG.ella),...CONFIG.carta.map(p=>el('p',p)),
+    el('p',CONFIG.firma,'firma'),el('button','Hay algo más en el sobre','btn',vales));
+}
+function vales(){
+  const lab=el('label','O pídeme lo que tú quieras:'),otro=el('textarea','');
+  lab.htmlFor=otro.id='otro';otro.rows=2;otro.maxLength=300;otro.placeholder='Escríbelo aquí, sin pena';
+  hoja(el('h1','Elige tu vale'),
+    el('p',`Trajiste ${besos} ${besos===1?'beso':'besos'}: te los pago en persona. Además, escoge uno:`),
+    ...CONFIG.vales.map(v=>el('button',v,'btn vale',()=>canje(v))),
+    lab,otro,el('button','Quiero esto','btn',()=>{const v=otro.value.trim();v?canje(v):otro.focus()}));
+}
+function canje(v){
+  const a=el('a','Enviármelo por WhatsApp','btn');
+  a.href=`https://wa.me/${CONFIG.whatsapp}?text=`+encodeURIComponent(`Llegó tu avioncito ✈️ Me debes ${besos} besos y quiero mi vale: ${v} ❤️`);
+  a.target='_blank';a.rel='noopener';
+  hoja(el('h1','Vale reservado'),el('p',v,'nota'),el('p','Concedido. Mándamelo y vete preparando: en cuanto te vea te lo cumplo, con beso incluido. Me muero de ganas de verte sonreír.'),
+    a,el('button','Volar otra vez','btn plano',inicio));
+}
+
+/* ---------- sonido ---------- */
+const escala=[523,587,659,784,880,1047];
+function nota(i,dur=.5){
+  if(!sonido||!audio)return;
+  const o=audio.createOscillator(),v=audio.createGain(),n=audio.currentTime;
+  o.type='sine';o.frequency.value=escala[i%6];v.gain.setValueAtTime(.07,n);v.gain.exponentialRampToValueAtTime(.0001,n+dur);
+  o.connect(v).connect(audio.destination);o.start(n);o.stop(n+dur);
+}
+$('#son').onclick=e=>{sonido=!sonido;e.target.textContent='Sonido: '+(sonido?'sí':'no');e.target.setAttribute('aria-pressed',sonido)};
+
+/* ---------- control ---------- */
+const mover=e=>{meta=e.clientY-34};
+cv.addEventListener('pointerdown',mover);
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mover(e)});
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))teclas[e.key]=1});
+addEventListener('keyup',e=>{delete teclas[e.key]});
+
+/* ---------- lógica ---------- */
+const arriba=()=>100, abajo=()=>H*.74;
+function sembrar(){
+  if(leidas>=N)return;
+  if(mundo>sigFila&&mundo<sigSobre-160){
+    const y=arriba()+50+Math.random()*(abajo()-arriba()-100),amp=30+Math.random()*50,f=Math.random()*6;
+    for(let i=0;i<5;i++)cosas.push({k:'beso',x:W+40+i*46,y:Math.max(arriba(),Math.min(abajo(),y+Math.sin(f+i*.7)*amp))});
+    sigFila=mundo+330;
+  }
+  if(mundo>sigSobre&&!cosas.some(c=>c.k==='sobre')){
+    cosas.push({k:'sobre',x:W+60,y:arriba()+60+Math.random()*(abajo()-arriba()-120)});
+  }
+}
+function paso(dt){
+  t+=dt;cielo+=(leidas/N-cielo)*Math.min(1,dt*1.2);
+  if(estado==='inicio'){meta=H*.17+Math.sin(t*1.5)*10}
+  if(teclas.ArrowUp)meta-=380*dt;if(teclas.ArrowDown)meta+=380*dt;
+  const vuela=estado==='vuelo',va=estado==='llegada',v=vuela?165:va&&casaX>W*.62?165:estado==='inicio'?40:0;
+  mundo+=v*dt;
+  if(estado!=='nota'&&estado!=='fin'){
+    if(va){
+      casaX=Math.max(W*.62,casaX-v*dt);
+      if(casaX<=W*.62)llega=Math.min(1,llega+dt/1.6);
+      meta=ventana().y;
+      if(llega>=1){estado='pausa';[0,2,4,5].forEach((n,i)=>setTimeout(nota,i*150,n,1));setTimeout(carta,1100);estallar(ventana().x,ventana().y,18)}
+    }
+    meta=Math.max(80,Math.min(abajo(),meta));
+    const dy=(meta-av.y)*Math.min(1,dt*6);av.y+=dy;
+    av.a+=(Math.max(-.6,Math.min(.6,dy/dt/420))-av.a)*Math.min(1,dt*8);
+    if(estado!=='pausa'){estela.push({x:av.x-22,y:av.y+4});if(estela.length>70)estela.shift()}
+    estela.forEach(p=>p.x-=Math.max(v,40)*dt);
+  }
+  if(vuela){
+    sembrar();
+    for(const c of cosas){
+      c.x-=v*dt;
+      if(Math.hypot(c.x-av.x,c.y-av.y)<(c.k==='sobre'?52:36)){
+        c.fuera=1;
+        if(c.k==='beso'){besos++;nota(besos);estallar(c.x,c.y,4)}
+        else{leidas++;nota(2,.9);nota(4,.9);estallar(c.x,c.y,12);marcar();cosas.forEach(o=>o.fuera=1);abrirNota();break}
+        marcar();
+      }
+    }
+    cosas=cosas.filter(c=>!c.fuera&&c.x>-50); // sobre perdido: vuelve a salir otro
+  }
+  chispas.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.v-=dt});chispas=chispas.filter(p=>p.v>0);
+}
+function estallar(x,y,n){if(calma)n=2;for(let i=0;i<n;i++){const a=Math.random()*6.3,r=40+Math.random()*90;chispas.push({x,y,vx:Math.cos(a)*r,vy:Math.sin(a)*r-40,v:.8,s:5+Math.random()*6})}}
+
+/* ---------- dibujo ---------- */
+const PAL=[ // cielo arriba, cielo abajo, cerro lejano, cerro cercano: de la mañana a la noche
+  ['#8fd0e8','#fdf0d5','#a9cfc0','#6fae94'],
+  ['#7fb6e0','#ffe0b5','#b9b98f','#7f9e72'],
+  ['#8a6fae','#ffb59a','#9a6f93','#6a4f80'],
+  ['#1b2350','#5a5596','#36386f','#23264f']];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function color(i){const p=Math.min(2.999,cielo*3),k=p|0,f=p-k,a=hex(PAL[k][i]),b=hex(PAL[k+1][i]);return`rgb(${a.map((x,j)=>Math.round(x+(b[j]-x)*f))})`}
+function corazon(x,y,s,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y+s);g.bezierCurveTo(x-s*1.7,y-s*.2,x-s*.8,y-s*1.3,x,y-s*.4);g.bezierCurveTo(x+s*.8,y-s*1.3,x+s*1.7,y-s*.2,x,y+s);g.fill()}
+function cerros(base,amp,vel,c){
+  g.fillStyle=c;g.beginPath();g.moveTo(0,H);
+  for(let x=0;x<=W+12;x+=12){const u=(x+mundo*vel)/190;g.lineTo(x,base+Math.sin(u)*amp+Math.sin(u*2.3+1)*amp*.35)}
+  g.lineTo(W,H);g.fill();
+}
+function nube(x,y,s){g.beginPath();g.arc(x,y,22*s,0,7);g.arc(x+26*s,y-12*s,28*s,0,7);g.arc(x+58*s,y,24*s,0,7);g.rect(x,y,58*s,22*s);g.fill()}
+function oficina(x){
+  const y=H*.42;g.fillStyle='#54688f';g.fillRect(x,y,120,H-y);g.fillStyle='#3f5078';g.fillRect(x+92,y,28,H-y);
+  for(let i=0;i<9;i++)for(let j=0;j<3;j++){g.fillStyle=(i===1&&j===1)?'#ffd777':'#a9c4de';g.fillRect(x+14+j*26,y+18+i*34,16,20)}
+  corazon(x+48,y+61,5,'#d9434e');
+}
+const ventana=()=>({x:casaX+2,y:H*.73});
+function casa(){
+  const x=casaX,y=H*.73;
+  g.fillStyle='#8c4a5b';g.fillRect(x+48,y-150,22,60);
+  if(!calma||llega)for(let i=0;i<3;i++){const k=(t*.35+i/3)%1;g.globalAlpha=1-k;corazon(x+59+Math.sin(k*6)*8,y-160-k*70,4+k*5,'#ff9aa2');g.globalAlpha=1}
+  g.fillStyle='#f3dfc4';g.fillRect(x-100,y-70,200,H);
+  g.fillStyle='#b8505f';g.beginPath();g.moveTo(x-126,y-66);g.lineTo(x,y-152);g.lineTo(x+126,y-66);g.fill();
+  const l=g.createRadialGradient(x,y,10,x,y,130);l.addColorStop(0,'#ffd77788');l.addColorStop(1,'#ffd77700');g.fillStyle=l;g.fillRect(x-130,y-130,260,260);
+  g.fillStyle='#7a4a3c';g.fillRect(x-42,y-42,84,84);g.fillStyle='#ffd777';g.fillRect(x-36,y-36,72,72);
+  // ella, arropada
+  g.fillStyle='#fff';g.beginPath();g.ellipse(x-14,y+20,20,11,0,0,7);g.fill();
+  g.fillStyle='#4a2f2a';g.beginPath();g.arc(x-12,y+10,13,0,7);g.fill();
+  g.fillStyle='#f2c3a0';g.beginPath();g.arc(x-10,y+13,10,0,7);g.fill();
+  g.strokeStyle='#4a2f2a';g.lineWidth=1.5;g.beginPath();g.arc(x-14,y+12,2.5,.2,2.9);g.stroke();g.beginPath();g.arc(x-6,y+12,2.5,.2,2.9);g.stroke();
+  g.fillStyle='#3d6db5';g.beginPath();g.moveTo(x-36,y+36);g.quadraticCurveTo(x-20,y+16,x+8,y+18);g.quadraticCurveTo(x+34,y+16,x+36,y+36);g.fill();
+  g.fillStyle='#d9434e';for(const s of[-1,1]){g.beginPath();g.moveTo(x+s*36,y-36);g.lineTo(x+s*10,y-36);g.quadraticCurveTo(x+s*28,y-10,x+s*36,y+14);g.fill()}
+  g.fillStyle='#7a4a3c';g.fillRect(x-48,y+38,96,9);
+}
+function avion(){
+  let x=av.x,y=av.y,s=1;
+  if(estado==='llegada'||estado==='pausa'||estado==='fin'){const k=llega*llega*(3-2*llega),w=ventana();x+=(w.x-x)*k;y+=(w.y-y)*k-Math.sin(k*Math.PI)*70;s=1-k*.75;if(estado==='fin')return}
+  g.save();g.translate(x,y);g.rotate(av.a);g.scale(s,s);
+  g.fillStyle='#c9d3e6';g.beginPath();g.moveTo(34,0);g.lineTo(-20,6);g.lineTo(-14,22);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(34,0);g.lineTo(-30,-18);g.lineTo(-20,6);g.fill();
+  g.fillStyle='#e6ebf5';g.beginPath();g.moveTo(34,0);g.lineTo(-20,6);g.lineTo(-26,14);g.fill();
+  corazon(-9,-5,4,'#d9434e');g.restore();
+}
+function sobre(c){
+  g.save();g.translate(c.x,c.y+Math.sin(t*3)*6);g.rotate(Math.sin(t*2)*.08);
+  g.fillStyle='#ffffff66';g.beginPath();g.arc(0,0,44+Math.sin(t*4)*3,0,7);g.fill();
+  g.fillStyle='#fffaf0';g.fillRect(-28,-19,56,38);g.strokeStyle='#3d6db5';g.lineWidth=2.5;g.strokeRect(-28,-19,56,38);
+  g.beginPath();g.moveTo(-28,-19);g.lineTo(0,5);g.lineTo(28,-19);g.stroke();corazon(0,3,7,'#d9434e');g.restore();
+}
+function dibujar(){
+  const s=g.createLinearGradient(0,0,0,H*.85);s.addColorStop(0,color(0));s.addColorStop(1,color(1));g.fillStyle=s;g.fillRect(0,0,W,H);
+  const n=Math.max(0,(cielo-.6)/.4);
+  if(n){for(let i=0;i<60;i++){g.globalAlpha=n*(.5+.5*Math.sin(t*1.5+i));g.fillStyle='#fff';g.beginPath();g.arc((i*.618034%1)*W,(i*.754878%1)*H*.6,1+i%3*.5,0,7);g.fill()}g.globalAlpha=1}
+  // el sol baja y sale la luna
+  g.fillStyle='#ffe9a8';g.beginPath();g.arc(W*.78,H*(.2+cielo*.75),34,0,7);g.fill();
+  if(n){g.globalAlpha=n;g.fillStyle='#fff6d6';g.beginPath();g.arc(W*.8,H*.17,26,0,7);g.fill();g.globalAlpha=1}
+  g.fillStyle=`rgba(255,255,255,${.75-cielo*.5})`;
+  for(let i=0;i<5;i++){const a=W+260;nube(((i*233-mundo*(.18+i%2*.12))%a+a)%a-130,H*(.14+i*.105),.7+i%3*.25)}
+  cerros(H*.76,34,.25,color(2));
+  if(mundo<700)oficina(18-mundo*.6);
+  if(estado==='llegada'||estado==='pausa'||estado==='fin')casa();
+  cerros(H*.9,16,.6,color(3));
+  g.fillStyle='#fff';estela.forEach((p,i)=>{if(i%7<4){g.globalAlpha=i/estela.length*.8;g.beginPath();g.arc(p.x,p.y,1.8,0,7);g.fill()}});g.globalAlpha=1;
+  cosas.forEach(c=>c.k==='sobre'?sobre(c):corazon(c.x,c.y+Math.sin(t*3+c.x*.02)*3,10,'#e8505b'));
+  avion();
+  chispas.forEach(p=>{g.globalAlpha=Math.min(1,p.v*1.6);corazon(p.x,p.y,p.s,'#ff7d87')});g.globalAlpha=1;
+}
+let antes=0;
+function cuadro(ms){const dt=Math.min(.04,Math.max(.001,(ms-antes)/1000));antes=ms;paso(dt);dibujar();requestAnimationFrame(cuadro)}
+inicio();requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
